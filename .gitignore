@@ -9,4 +9,8 @@ target
 frontend/generated
 !src/main/dev-bundle/webapp/VAADIN/build
 .kotlin
+.project
+.classpath
+.settings/
+bin/
 
