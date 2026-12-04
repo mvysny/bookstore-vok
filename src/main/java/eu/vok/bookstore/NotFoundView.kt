@@ -6,12 +6,15 @@ import com.github.mvysny.karibudsl.v10.span
 import com.github.mvysny.karibudsl.v10.verticalLayout
 import com.vaadin.flow.component.html.Span
 import com.vaadin.flow.router.*
+import jakarta.annotation.security.PermitAll
 import jakarta.servlet.http.HttpServletResponse
 
 /**
- * View shown when trying to navigate to a view that does not exist using
+ * View shown when trying to navigate to a view that does not exist. Needs its access annotation
+ * like a route: the access control denies an unannotated error view too.
  */
 @ParentLayout(MainLayout::class)
+@PermitAll
 class NotFoundView : KComposite(), HasErrorParameter<NotFoundException> {
 
     private lateinit var explanation: Span

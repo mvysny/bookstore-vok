@@ -1,12 +1,16 @@
 package eu.vok.bookstore.backend.mock
 
-import com.github.vokorm.db
+import com.github.mvysny.ktormvaadin.db
+import com.github.mvysny.ktormvaadin.deleteAll
+import com.github.mvysny.ktormvaadin.findAll
 import java.math.BigDecimal
 
 import eu.vok.bookstore.backend.data.Availability
+import eu.vok.bookstore.backend.data.Categories
 import eu.vok.bookstore.backend.data.Category
 import eu.vok.bookstore.backend.data.Product
-import eu.vok.bookstore.backend.data.ProductCategory
+import eu.vok.bookstore.backend.data.ProductCategories
+import eu.vok.bookstore.backend.data.Products
 import kotlin.random.Random
 
 object MockDataGenerator {
@@ -19,16 +23,16 @@ object MockDataGenerator {
     private fun createCategories(): List<Category> {
         db {
             for (name in categoryNames) {
-                Category(name = name).save()
+                Category { this.name = name }.save()
             }
         }
-        return Category.findAll()
+        return Categories.findAll()
     }
 
     fun generate() {
-        db { ProductCategory.deleteAll() }
-        Product.deleteAll()
-        Category.deleteAll()
+        ProductCategories.deleteAll()
+        Products.deleteAll()
+        Categories.deleteAll()
         createProducts(createCategories())
     }
 
@@ -41,11 +45,11 @@ object MockDataGenerator {
     }
 
     private fun createProduct(categories: List<Category>): Product {
-        val p = Product()
+        val p = Product.blank()
         p.productName = generateName()
 
         p.price = BigDecimal(Random.nextDouble(5.0, 30.0))
-        p.availability = Availability.values().random()
+        p.availability = Availability.entries.random()
         if (p.availability == Availability.AVAILABLE) {
             p.stockCount = Random.nextInt(523)
         }

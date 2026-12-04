@@ -1,38 +1,55 @@
 package eu.vok.bookstore.authentication
 
+import com.github.mvysny.ktormvaadin.ActiveEntity
+import com.github.mvysny.ktormvaadin.db
 import com.github.mvysny.vaadinsimplesecurity.AbstractLoginService
 import com.github.mvysny.vaadinsimplesecurity.HasPassword
 import com.github.mvysny.vaadinsimplesecurity.SimpleUserWithRoles
-import com.github.vokorm.KEntity
-import com.github.vokorm.findSingleBy
-import com.gitlab.mvysny.jdbiorm.Dao
-import com.gitlab.mvysny.jdbiorm.Table
 import eu.vaadinonkotlin.vaadin.Session
+import org.ktorm.dsl.eq
+import org.ktorm.entity.Entity
+import org.ktorm.entity.find
+import org.ktorm.entity.sequenceOf
+import org.ktorm.schema.Table
+import org.ktorm.schema.long
+import org.ktorm.schema.varchar
+import java.io.Serializable
 
 /**
- * Represents an user. Stored in a database; see [KEntity] and [Accessing Databases](http://www.vaadinonkotlin.eu/databases.html) for more details.
- * Implements the [HasPassword] helper interface which provides password hashing functionality. Remember to set the
- * password via [HasPassword.setPassword] and verify the password via [HasPassword.passwordMatches].
- * @property username user name, unique
- * @property roles comma-separated list of roles
+ * A user who can log in. Set the password via [HasPassword.setPassword], check it via
+ * [HasPassword.passwordMatches].
+ *
+ * @property username unique.
+ * @property roles comma-separated, e.g. `admin,user`.
+ * @property passwordHash the `hashedPassword` column, named apart from it because a Kotlin
+ *   `var hashedPassword` would clash with [HasPassword]'s Java accessors on the JVM.
  */
-@Table("users")
-data class User(override var id: Long? = null,
-                var username: String = "",
-                private var hashedPassword: String = "",
-                var roles: String = "") : KEntity<Long>, HasPassword {
-    companion object : Dao<User, Long>(User::class.java) {
-        /**
-         * Finds user by his [username]. If there is no such user, returns `null`.
-         */
-        fun findByUsername(username: String): User? = findSingleBy { User::username eq username }
+interface User : ActiveEntity<User>, HasPassword, Serializable {
+    var id: Long?
+    var username: String
+    var passwordHash: String?
+    var roles: String
+
+    override fun getHashedPassword(): String? = passwordHash
+    override fun setHashedPassword(hashedPassword: String?) {
+        passwordHash = hashedPassword
     }
 
-    override fun getHashedPassword(): String = hashedPassword
+    override val table: Table<User> get() = Users
 
-    override fun setHashedPassword(hashedPassword: String) {
-        this.hashedPassword = hashedPassword
+    companion object : Entity.Factory<User>() {
+        fun findByUsername(username: String): User? = db {
+            database.sequenceOf(Users).find { it.username eq username }
+        }
     }
+}
+
+/** The `users` table; upper-case names for the reason on [eu.vok.bookstore.backend.data.Products]. */
+object Users : Table<User>("USERS") {
+    val id = long("ID").primaryKey().bindTo { it.id }
+    val username = varchar("USERNAME").bindTo { it.username }
+    val passwordHash = varchar("HASHEDPASSWORD").bindTo { it.passwordHash }
+    val roles = varchar("ROLES").bindTo { it.roles }
 }
 
 /**

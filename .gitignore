@@ -6,7 +6,8 @@ local.properties
 *.iml
 out
 target
-frontend/generated
+src/main/frontend/generated
+src/main/bundles
 !src/main/dev-bundle/webapp/VAADIN/build
 .kotlin
 .project
@@ -14,3 +15,4 @@ frontend/generated
 .settings/
 bin/
 
+.playwright-mcp/

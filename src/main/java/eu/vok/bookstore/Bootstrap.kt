@@ -1,12 +1,13 @@
 package eu.vok.bookstore
 
-import com.gitlab.mvysny.jdbiorm.JdbiOrm
+import com.vaadin.flow.component.dependency.StyleSheet
 import com.vaadin.flow.component.page.AppShellConfigurator
-import com.vaadin.flow.theme.Theme
+import com.vaadin.flow.component.page.ColorScheme
 import com.vaadin.flow.theme.lumo.Lumo
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import eu.vaadinonkotlin.VaadinOnKotlin
+import eu.vaadinonkotlin.vaadin.vokdb.dataSource
 import eu.vok.bookstore.authentication.User
 import eu.vok.bookstore.backend.mock.MockDataGenerator
 import jakarta.servlet.ServletContextEvent
@@ -22,7 +23,7 @@ import org.slf4j.LoggerFactory
  * * Makes sure that the database is up-to-date, by running migration scripts with Flyway. This will work even in cluster as Flyway
  *   automatically obtains a cluster-wide database lock.
  * * Initializes the VaadinOnKotlin framework.
- * * Maps Vaadin to `/`, maps REST server to `/rest`
+ * * Seeds the users and the demo products.
  * @author mvy
  */
 @WebListener
@@ -39,7 +40,7 @@ class Bootstrap: ServletContextListener {
             username = "sa"
             password = ""
         }
-        JdbiOrm.setDataSource(HikariDataSource(cfg))
+        VaadinOnKotlin.dataSource = HikariDataSource(cfg)
 
         // Initializes the VoK framework
         log.info("Initializing VaadinOnKotlin")
@@ -48,13 +49,21 @@ class Bootstrap: ServletContextListener {
         // Makes sure the database is up-to-date
         log.info("Running DB migrations")
         val flyway: Flyway = Flyway.configure()
-            .dataSource(JdbiOrm.getDataSource())
+            .dataSource(VaadinOnKotlin.dataSource)
             .load()
         flyway.migrate()
 
         // create users; security is set up in BookstoreInitListener
-        User(username = "admin", roles = "admin,user").apply { setPassword("admin") } .save()
-        User(username = "user", roles = "user").apply { setPassword("user") } .save()
+        User {
+            username = "admin"
+            roles = "admin,user"
+            setPassword("admin")
+        }.save()
+        User {
+            username = "user"
+            roles = "user"
+            setPassword("user")
+        }.save()
 
         // pre-populates the database with a demo data
         log.info("Populating database with testing data")
@@ -67,6 +76,8 @@ class Bootstrap: ServletContextListener {
         log.info("Shutting down")
         log.info("Destroying VaadinOnKotlin")
         VaadinOnKotlin.destroy()
+        log.info("Closing database connections")
+        (VaadinOnKotlin.dataSource as HikariDataSource).close()
         log.info("Shutdown complete")
     }
 
@@ -75,5 +86,7 @@ class Bootstrap: ServletContextListener {
     }
 }
 
-@Theme(value = "my-theme", variant = Lumo.DARK)
+@StyleSheet(Lumo.STYLESHEET)
+@StyleSheet("styles.css")
+@ColorScheme(ColorScheme.Value.DARK)
 class AppShell: AppShellConfigurator

@@ -3,15 +3,22 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
-    kotlin("jvm") version "2.2.20"
+    kotlin("jvm") version "2.5.0"
     application
     alias(libs.plugins.vaadin)
+    alias(libs.plugins.kover)
 }
 
 defaultTasks("clean", "build")
 
 repositories {
     mavenCentral()
+}
+
+vaadin {
+    // v-herd.app's Heroku Gradle buildpack runs `./gradlew stage`. `-Pvaadin.productionMode`
+    // overrides this value, so it still works with any other task.
+    productionMode = gradle.startParameter.taskNames.contains("stage")
 }
 
 tasks.withType<Test> {
@@ -53,15 +60,21 @@ dependencies {
 }
 
 tasks.withType<KotlinCompile> {
-    // Vaadin 24 requires JDK 17+
-    compilerOptions.jvmTarget = JvmTarget.JVM_17
+    // Vaadin 25 requires JDK 21+
+    compilerOptions.jvmTarget = JvmTarget.JVM_21
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
 }
 
 application {
     mainClass = "eu.vok.bookstore.MainKt"
+}
+
+// The buildpack's entry point; the Procfile starts what installDist leaves in build/install/.
+tasks.register("stage") {
+    group = "build"
+    dependsOn("installDist")
 }

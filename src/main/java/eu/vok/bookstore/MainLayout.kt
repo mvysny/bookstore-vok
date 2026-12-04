@@ -12,10 +12,13 @@ import eu.vaadinonkotlin.vaadin.Session
 import eu.vok.bookstore.about.AboutView
 import eu.vok.bookstore.authentication.loginManager
 import eu.vok.bookstore.crud.SampleCrudView
+import jakarta.annotation.security.PermitAll
 
 /**
- * The layout of the pages e.g. About and Inventory.
+ * The layout of the pages e.g. About and Inventory. Carries its own access annotation:
+ * Vaadin 25 checks a parent layout apart from the route inside it.
  */
+@PermitAll
 class MainLayout : KComposite(), RouterLayout {
     private lateinit var contentPane: Div
     private val root = ui {

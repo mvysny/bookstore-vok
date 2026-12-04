@@ -3,22 +3,25 @@ package eu.vok.bookstore.crud
 import com.github.mvysny.karibudsl.v10.VaadinDsl
 import com.github.mvysny.karibudsl.v10.columnFor
 import com.github.mvysny.karibudsl.v10.init
-import com.github.vokorm.buildCondition
-import com.github.vokorm.or
-import com.gitlab.mvysny.jdbiorm.vaadin.EntityDataProvider
+import com.github.mvysny.ktormvaadin.dataProvider
+import com.github.mvysny.ktormvaadin.e
 import com.vaadin.flow.component.HasComponents
 import com.vaadin.flow.component.grid.ColumnTextAlign
 import com.vaadin.flow.component.grid.Grid
 import com.vaadin.flow.data.renderer.LitRenderer
-import eu.vaadinonkotlin.vaadin.vokdb.dataProvider
+import eu.vok.bookstore.backend.data.Availability
 import eu.vok.bookstore.backend.data.Product
+import eu.vok.bookstore.backend.data.Products
+import org.ktorm.dsl.inList
+import org.ktorm.dsl.or
+import org.ktorm.schema.ColumnDeclaring
+import org.ktorm.support.postgresql.ilike
 import java.math.BigDecimal
 import java.text.DecimalFormat
 
 /**
  * Grid of products, handling the visual presentation and filtering of a set of
- * items. This version uses an in-memory data source that is suitable for small
- * data sets.
+ * items. Fetches them from the database page by page, sorted and filtered in SQL.
  */
 class ProductGrid : Grid<Product>() {
 
@@ -28,13 +31,14 @@ class ProductGrid : Grid<Product>() {
     init {
         setSizeFull()
 
-        columnFor(Product::productName, sortable = true) {
+        // Each sortable column's key is its ktorm column name: EntityDataProvider sorts by it.
+        columnFor(Product::productName, key = Products.productName.e.key) {
             setHeader("Product name")
             flexGrow = 20
         }
 
         // To change the text alignment of the column, a template is used.
-        columnFor(Product::price, converter = { formatCurrency(it) }) {
+        columnFor(Product::price, key = Products.price.e.key, converter = { formatCurrency(it) }) {
             setHeader("Price")
             textAlign = ColumnTextAlign.END
             flexGrow = 3
@@ -46,14 +50,14 @@ class ProductGrid : Grid<Product>() {
         // used here in availabilityTemplate.
         val availabilityTemplate = """<vaadin-icon icon="vaadin:circle" class="${"$"}{item.availability}"></vaadin-icon> ${"$"}{item.availability}"""
         addColumn(LitRenderer.of<Product>(availabilityTemplate)
-                .withProperty("availability") { (_, _, _, _, availability) -> availability.displayableName }).apply {
+                .withProperty("availability") { it.availability.displayableName }).apply {
             setHeader("Availability")
             isSortable = true
             flexGrow = 5
-            key = Product::availability.name
+            key = Products.availability.e.key
         }
 
-        columnFor(Product::stockCount, converter = { it ?: "-" }) {
+        columnFor(Product::stockCount, key = Products.stockCount.e.key, converter = { it ?: "-" }) {
             setHeader("Stock count")
             textAlign = ColumnTextAlign.END
             flexGrow = 3
@@ -70,10 +74,20 @@ class ProductGrid : Grid<Product>() {
 
     private fun formatCategories(product: Product): String = product.category.map { it.name!! }.sorted().joinToString()
 
+    /**
+     * Shows the products whose name, or whose availability, starts with [filter], ignoring case;
+     * all products when it's blank.
+     */
     fun setFilter(filter: String) {
-        val dp: EntityDataProvider<Product> = Product.dataProvider
-        if (filter.isNotBlank()) {
-            dp.filter = buildCondition<Product> { (Product::productName likeIgnoreCase "${filter.trim()}%") or ("availability ilike :a"("a" to filter.trim() + "%")) }
+        val dp = Products.dataProvider
+        val prefix = filter.trim()
+        if (prefix.isNotEmpty()) {
+            var condition: ColumnDeclaring<Boolean> = Products.productName.ilike("$prefix%")
+            val availabilities = Availability.entries.filter { it.name.startsWith(prefix, ignoreCase = true) }
+            if (availabilities.isNotEmpty()) {
+                condition = condition or Products.availability.inList(availabilities)
+            }
+            dp.setFilter(condition)
         }
         dataProvider = dp
     }
@@ -89,5 +103,4 @@ class ProductGrid : Grid<Product>() {
     private fun formatCurrency(amount: BigDecimal?): String = if (amount == null) "" else decimalFormat.format(amount) + " €"
 }
 
-@VaadinDsl
 fun (@VaadinDsl HasComponents).productGrid(block: (@VaadinDsl ProductGrid).() -> Unit = {}) = init(ProductGrid(), block)

@@ -13,7 +13,9 @@ import com.vaadin.flow.data.binder.BeanValidationBinder
 import com.vaadin.flow.data.converter.StringToBigDecimalConverter
 import com.vaadin.flow.data.converter.StringToIntegerConverter
 import com.vaadin.flow.data.value.ValueChangeMode
+import com.github.mvysny.ktormvaadin.findAll
 import eu.vok.bookstore.backend.data.Availability
+import eu.vok.bookstore.backend.data.Categories
 import eu.vok.bookstore.backend.data.Category
 import eu.vok.bookstore.backend.data.Product
 import java.io.Serializable
@@ -108,7 +110,7 @@ class ProductForm(private val listener: FormListener<Product>) : KComposite() {
                 checkBoxGroup<Category> {
                     width = "100%"
                     setId("category")
-                    setItems(Category.findAll())
+                    setItems(Categories.findAll())
                     setItemLabelGenerator { it.name }
                     categoryLabel.setFor(this)
                     bind(binder).bind(Product::category)
@@ -154,7 +156,7 @@ class ProductForm(private val listener: FormListener<Product>) : KComposite() {
         }
     }
 
-    fun editProduct(product: Product = Product()) {
+    fun editProduct(product: Product) {
         delete.isVisible = !product.isNewProduct
         currentProduct = product
         binder.readBean(product)
@@ -172,5 +174,4 @@ interface FormListener<B> : Serializable {
     fun delete(bean: B)
 }
 
-@VaadinDsl
 fun (@VaadinDsl HasComponents).productForm(listener: FormListener<Product>, block: (@VaadinDsl ProductForm).() -> Unit = {}) = init(ProductForm(listener), block)

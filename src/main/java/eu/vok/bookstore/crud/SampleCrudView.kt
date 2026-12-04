@@ -123,7 +123,7 @@ class SampleCrudView : KComposite(), HasUrlParameter<String> {
 
     private fun editProduct(product: Product?) {
         showForm(product != null)
-        form.editProduct(product ?: Product())
+        form.editProduct(product ?: Product.blank())
     }
 
     private fun showForm(show: Boolean) {
@@ -134,7 +134,7 @@ class SampleCrudView : KComposite(), HasUrlParameter<String> {
     private fun createNewProduct() {
         clearSelection()
         setFragmentParameter("new")
-        editProduct(Product())
+        editProduct(Product.blank())
     }
 
     override fun setParameter(event: BeforeEvent, @OptionalParameter parameter: String?) {
@@ -143,13 +143,8 @@ class SampleCrudView : KComposite(), HasUrlParameter<String> {
                 createNewProduct()
             } else {
                 // Ensure this is selected even if coming directly here from
-                // login
-                try {
-                    val pid = Integer.parseInt(parameter)
-                    val product = Product.findById(pid)
-                    selectRow(product!!)
-                } catch (e: NumberFormatException) {
-                }
+                // login. A malformed or stale id selects nothing.
+                parameter.toIntOrNull()?.let { Product.findById(it) }?.let { selectRow(it) }
             }
         }
     }
